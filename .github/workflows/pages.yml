@@ -1,0 +1,63 @@
+name: Publish Mirmir
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        type: boolean
+        required: true
+        description: Sign with Apple Developer ID and notarize
+        default: true
+permissions:
+  contents: read
+concurrency: pages
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    environment: mac-release
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node tests.cjs
+      - run: bash install.sh --release
+      - name: Sign and notarize
+        if: inputs.sign
+        run: bash scripts/sign-release.sh
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER: ${{ secrets.APPLE_ISSUER }}
+      - if: inputs.sign
+        run: |
+          node scripts/base.mjs "$RUNNER_TEMP/Mirmir.app"
+          node scripts/test-package.cjs "$RUNNER_TEMP/sample.zip"
+          ditto -x -k "$RUNNER_TEMP/sample.zip" "$RUNNER_TEMP/test"
+          APP="$RUNNER_TEMP/test/Mirmir-test/Mirmir.app"
+          codesign --verify --strict --verbose=2 "$APP"
+          xcrun stapler validate "$APP"
+          spctl --assess --type execute -vv "$APP"
+      - if: ${{ !inputs.sign }}
+        run: |
+          node scripts/base.mjs
+          node scripts/test-package.cjs "$RUNNER_TEMP/sample.zip"
+          ditto -x -k "$RUNNER_TEMP/sample.zip" "$RUNNER_TEMP/test"
+          bash "$RUNNER_TEMP/test/Mirmir-test/Kaynak/install.sh" --check
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,17 @@
+name: Mac smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node tests.cjs
+      - run: node scripts/base.mjs
+      - run: node scripts/test-package.cjs "$RUNNER_TEMP/sample.zip"
+      - run: |
+          ditto -x -k "$RUNNER_TEMP/sample.zip" "$RUNNER_TEMP/test"
+          bash "$RUNNER_TEMP/test/Mirmir-test/Kaynak/install.sh" --check
