@@ -1,24 +1,63 @@
-# Mırmır
+# Mırmır 🐾
 
-A Mac desktop companion and a six-photo pet editor. Peynir is a black-and-white cat who likes to nap across two pieces of furniture. Here he borrows window edges.
+**[▶ Mırmır’ı aç ve kendi dostunu oluştur](https://furkan8016.github.io/Mirmir/)**
 
-![Peynir’s illustrations](docs/peynir.png)
+Apple çipli Mac · macOS 13 ve üzeri · Türkçe · Deneme sürümü
 
-## Mac’te kullan
+**İlk kez mi geldin?** Yukarıdaki bağlantıyla siteye git. GitHub hesabı açmana, dosya listesine bakmana veya yeşil Code düğmesini kullanmana gerek yok.
 
-Apple çipli Mac ve macOS 13 veya üzeri için geliştiriliyor. Web sayfasında Peynir ile başla veya kendi dostunun altı fotoğrafını seç. **Masaüstüme getir** tek bir kişisel ZIP hazırlar.
+1. **Peynir’i dene** veya aynı hayvanın altı fotoğrafını seç.
+2. **Masaüstüme getir** düğmesine bas. Sana özel tek bir ZIP iner.
+3. ZIP’i İndirilenler’de aç. Sitenin verdiği komutu kopyala. ⌘ + Boşluk ile Terminal’i bul, komutu yapıştır ve Enter’a bas.
 
-- Deneme sürümünde paketi İndirilenler’de aç. Sayfada gösterilen komutu inceleyip Terminal’de çalıştır. Kaynak kod Mac’inde derlenir ve yerel olarak imzalanır. Apple komut satırı araçları eksikse kurulumdan sonra aynı komutu tekrar çalıştır. Komutu paketteki Baslangic.txt içinde de bulabilirsin.
-- Apple tarafından onaylanmış bir dağıtım yayımlandığında ZIP’in içindeki Mirmir uygulamasına çift tıklamak yeterlidir. Ayarların ilk açılışta yüklenebilmesi için dosyaları birlikte tut. Mac paketi ayrı bir konumda açarsa pati menüsünden Profil seç ile aynı klasördeki Mirmir.json dosyasını seç.
-- Pati menüsünden uygulamayı kapatabilirsin. Yerel kurulum kullanıcı klasörünün Applications bölümünde görünür. Geliştirici programına kaydedilmemiş yerel sürüm Apple noter onayı taşımaz. Mac güvenlik ayarlarını değiştirme.
+Bu sürüm Mac’inde derlenir. Apple’ın komut satırı araçlarını yüklemen istenirse kurulumdan sonra aynı komutu yeniden çalıştır. Komut paketteki **ONCE-BENI-OKU.txt** dosyasında da var. Apple noter onayı henüz yok. Mac güvenlik ayarlarını kapatma.
 
-## How it works
+[![Peynir’in yürüyüşü, gerinmesi, sırtüstü uykusu ve köprü pozu](docs/peynir.png)](https://furkan8016.github.io/Mirmir/)
 
-The editor runs in the browser. It downloads Transformers.js and a [DETR model](https://huggingface.co/Xenova/detr-resnet-50-panoptic) from jsDelivr and Hugging Face. Model availability depends on connectivity, browser support and host policies. The app does not send original photos to an inference service. The ZIP and local settings can contain extracted image fragments. Treat personalized packages as private.
+## Peynir nasıl davranıyor?
 
-The six images provide votes for cat or dog, masked coat colours and a rough silhouette ratio. If inference fails the editor uses central colour sampling and manual correction. It cannot infer true size. Personalized animations use drawing templates. Peynir has a dedicated 16-cell illustrated atlas based on five reference photos. Sequences vary but keyframes are finite.
+İmleci patilerine yakın gezdir. Yürüyüşü hızlanır ve yanına yaklaşınca yavaşlar. Pencerenin üstünde yer varsa patilerini kenardan sarkıtabilir. Kendi hâline bırakırsan köşeye çekilip uyur.
 
-The local macOS app hosts bundled WebKit content, tracks onscreen window rectangles and follows the main display. It does not record screen pixels. Overlap, full-screen apps, and multiple displays can affect results. The browser preview uses simulated edges.
+- **Uyandırmak için** üstüne tıkla. Önce gerinir, sonra yanına gelir.
+- **Odaklanmak için** üst menüdeki patiden “Köşende uyu”yu seç.
+- **Çağırmak için** pati menüsünden “Yanıma gel”i seç. İmlecin yatay konumuna gelir.
+- **Çıkmak için** pati menüsünden “Mırmır’ı kapat”ı seç veya Peynir’e sağ tıkla.
+
+## Güncelleme
+
+1. Açık Mırmır’ı kapat. Çok eski sürümde pati menüsü yoksa hayvana sağ tıkla.
+2. [Siteyi aç](https://furkan8016.github.io/Mirmir/) ve istediğin dostu tekrar oluştur. Yeni ayarlar için eski profilin yerini yeni profil alır. Saklamak istediğin önceki ZIP’i koru.
+3. Yeni ZIP’i aç ve **bu indirme için verilen** komutu çalıştır. Sadece indirmek hiçbir şeyi değiştirmez.
+
+Yeni uygulama derlenip yerel imzası doğrulandıktan sonra kurulum, kullanıcı klasöründeki `~/Applications` altında tanıdığı Mirmir.app, Mirmir2.app ve eski tarihli Mirmir kopyalarını Çöp Sepeti’ne taşır. Yeni uygulamayı `~/Applications/Mirmir.app` olarak açar. Ana `/Applications` klasöründe veya başka bir yerde eski bir kopyan varsa onu Finder’dan ayrıca Çöp Sepeti’ne taşı.
+
+## Kaldırma
+
+Pati menüsünden **Mırmır’ı kaldır…** seçeneğini seç ve onayla. Bu uygulama Çöp Sepeti’ne taşınır, kaydedilen son profil silinir. İndirilen arşiv, açılmış klasör ve özgün fotoğraflar yerinde kalır.
+
+Eski sürümde bu seçenek yoksa uygulamayı kapat, Finder’da ⇧ + ⌘ + G ile `~/Applications` klasörünü aç ve ilgili Mirmir uygulamasını Çöp Sepeti’ne taşı. Gerekirse ana Uygulamalar klasörüne de bak. İndirdiğin ZIP’leri ayrıca silebilirsin.
+
+## Destek
+
+Projeyi beğendiysen GitHub’da giriş yapıp sayfanın üstündeki **☆ Star** düğmesine basabilirsin. Düğmede **Starred** yazıyorsa yıldızın zaten kayıtlı. İndirme herkese açık ve yıldız vermek isteğe bağlı.
+
+<a id="katki"></a>
+## Katkı ver
+
+- [Bir sorun bildir](https://github.com/Furkan8016/Mirmir/issues/new) veya bir hayvan davranışı öner. Mac modelini, macOS sürümünü, beklediğin ve gördüğün davranışı yaz. Kişisel fotoğraf, kurulum paketi veya parola ekleme.
+- [Katkı rehberini incele](CONTRIBUTING.md). Küçük ve test edilebilir bir iyileştirme öner. Projenin henüz açık kaynak lisansı yok.
+
+<details>
+<summary>How it works · Privacy and limitations</summary>
+
+The site downloads Transformers.js and the [DETR model](https://huggingface.co/Xenova/detr-resnet-50-panoptic) from jsDelivr and Hugging Face. The browser estimates species, colours and silhouette ratios. Model loading depends on browser and network support. If inference fails, use manual controls. True size cannot be inferred. Custom pets use templates and extracted portraits. Peynir has a dedicated 16-cell atlas with a four-frame walk cycle. Sequences vary, but frames are finite.
+
+The app does not send photos for remote inference. ZIPs, locally compiled apps and saved settings may contain portrait fragments. Do not publish them. The desktop viewer tracks window rectangles, not screen pixels. Overlapping windows, multiple screens and full-screen apps may affect positioning. The preview simulates two windows.
+
+</details>
+
+<details>
+<summary>Build and release</summary>
 
 ## Develop
 
@@ -33,3 +72,4 @@ Run `node scripts/base.mjs` after changing desktop code. Serve docs over HTTP. R
 5. Test the downloaded ZIP on a clean Apple silicon Mac, including the first launch, permissions, focus, profile loading, paws menu and a moving window. The CI checks do not replace this test.
 
 [Apple Developer ID](https://developer.apple.com/help/glossary/developer-id-certificate/) · [Notarization](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow/) · [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+</details>

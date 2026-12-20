@@ -30,3 +30,48 @@ for(const kind of ['cat','dog']){
  }
  console.log(kind,seen.size,[...seen].join(' '))
 }
+
+const simulate=(pet,seconds,env,hz=60)=>{
+ for(let i=0;i<Math.ceil(seconds*hz);i++)pet.update(1/hz,env)
+}
+for(let hz of [25,60,120]){
+ const e={...env,pointerY:40}
+ const pet=new Life({...defaults,hero:true})
+ simulate(pet,.2,e,hz)
+ e.pointer=920
+ simulate(pet,.5,e,hz)
+ assert(pet.follow&&pet.x>600)
+ const x=pet.x
+ e.pointer=290
+ simulate(pet,.04,e,hz)
+ assert(Math.abs(pet.x-x)<30)
+ simulate(pet,4,e,hz)
+ assert(Math.abs(pet.x-290)<3)
+ simulate(pet,65,e,hz)
+ assert.equal(pet.state,'sleep')
+ assert(pet.scale<.6&&Math.min(pet.x,e.w-pet.x)<65)
+ e.pointer=950
+ simulate(pet,2,e,hz)
+ assert.equal(pet.state,'sleep')
+ pet.call(e)
+ simulate(pet,.7,e,hz)
+ assert.equal(pet.state,'stretch')
+ simulate(pet,4.95,e,hz)
+ assert(pet.x>900&&pet.scale>.999)
+ pet.nap(e)
+ simulate(pet,9,e,hz)
+ assert.equal(pet.state,'sleep')
+ assert(pet.x>1130)
+ console.log('Tracking, braking, quiet sleep, wake-up, corners OK at',hz)
+}
+const wake=new Life({...defaults,hero:true})
+simulate(wake,.1,env)
+wake.action('bridge',env)
+simulate(wake,3,env)
+assert.equal(wake.state,'bridge')
+wake.nap(env);simulate(wake,11,env)
+assert.equal(wake.state,'sleep')
+assert.equal(wake.y,0)
+wake.call(env);simulate(wake,1,env)
+assert.equal(wake.state,'stretch')
+console.log('Window to nap to wake passed')
