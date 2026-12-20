@@ -6,118 +6,199 @@ const cells=[
  [43,316,209,306,610],[361,312,207,310,610],[670,323,227,299,610],[966,332,278,290,610],
  [2,637,310,286,907],[316,682,302,212,880],[637,708,293,202,895],[947,658,306,267,916],
  [0,1008,309,201,1188],[316,974,311,221,1175],[631,957,308,248,1104],[947,982,302,216,1104]]
-const pick=a=>a[Math.floor(Math.random()*a.length)]
-const range=(a,b)=>a+Math.random()*(b-a)
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)}
 class Life{
  constructor(p){
-  this.p=p;this.x=0;this.y=0;this.dir=1;this.t=0;this.state='sit';this.duration=2;this.queue=[];this.first=true;this.follow=0;this.id='';this.portraits=[]
+  this.p=p;this.x=0;this.y=0;this.dir=1;this.t=0;this.state='sit';this.duration=2
+  this.queue=[];this.id='';this.portraits=[];this.follow=0;this.v=0;this.phase=0
+  this.scale=1;this.quiet=0;this.cycle=0;this.snoozing=false;this.calm=false
   for(let url of p.portraits||[]){let img=new Image();img.src=url;this.portraits.push(img)}
  }
  get dog(){return this.p.kind==='dog'}
  get hero(){return this.p.hero===true}
  pool(){
-  const common=['walk','sit','rest','sleep','stretch','play','watch','hunt','leap']
-  return common.concat(this.dog?['sniff','wag','scratch']:['groom','scratch','roll','bridge','dangle'],this.portraits.length?['portrait']:[])
+  return ['walk','sit','rest','sleep','stretch','play','watch','hunt','leap'].concat(
+   this.dog?['sniff','wag','scratch']:['groom','scratch','roll','bridge','dangle'],this.portraits.length?['portrait']:[])
  }
- start(a,env){
-  const prev=this.state
-  this.t=0;this.state=a;this.duration=range(2.4,5.4);this.mood=Math.random()
-  if(a==='sleep')this.duration=range(7,17)
-  if(a==='walk'){
-   let delta=env.pointer==null?0:env.pointer-this.x
-   if(this.follow>0&&Math.abs(delta)>10)this.dir=Math.sign(delta)
-   if(this.x<env.w*.2)this.dir=1
-   if(this.x>env.w*.8)this.dir=-1
-   this.speed=range(0.32,.61)*env.size
-   this.duration=range(2,6)
-  }
-  if(a==='portrait')this.photo=pick(this.portraits)
-  if(a==='leap'){
-   this.duration=.66;this.fromX=this.x;this.fromY=this.y
-   this.dest=this.target||{x:clamp(this.x+this.dir*env.size*1.2,env.size*.4,env.w-env.size*.4),y:0,id:''}
-   this.target=null;this.dir=this.dest.x>this.x?1:-1
-  }
+ bound(x,e){return clamp(x,e.size*.415,e.w-e.size*.415)}
+ // Poses are linked by intent. No random jumps between the floor and a window.
+ pose(a,time){
+  this.last=this.state;this.state=a;this.t=0;this.duration=time
+  if(a!=='walk')this.v=0
+ }
+ face(dx){if(Math.abs(dx)>1)this.dir=Math.sign(dx)}
+ go(x,e,follow=false){
+  this.goal=this.bound(x,e);this.follow=follow?1:0
+  this.pose('walk',Infinity)
+ }
+ start(a,e){
+  if(a==='sleep'){this.nap(e);return}
   if(a==='bridge'||a==='dangle'){
-   const edges=env.edges.filter(e=>e.r-e.l>=env.size*.71&&e.y>10&&e.y<env.h-env.size*.65)
-   const edge=edges.find(e=>e.id===this.id)||pick(edges)
-   if(!edge){this.state='rest';return}
+   let edges=e.edges.filter(b=>b.r-b.l>=e.size*.7&&b.y>10&&b.y<e.h-e.size*.65)
+   edges.sort((i,j)=>Math.abs((i.l+i.r)/2-this.x)-Math.abs((j.l+j.r)/2-this.x))
+   const edge=edges.find(b=>b.id===this.id)||edges[0]
+   if(!edge){this.pose('rest',3);return}
    if(this.id!==edge.id){
-    this.target={id:edge.id,x:clamp((edge.l+edge.r)/2,env.size*.43,env.w-env.size*.43),y:edge.y}
-    this.queue.unshift(a)
-    if(prev==='hunt')this.start('leap',env)
-    else{this.queue.unshift('leap');this.start('hunt',env)}
-    return
+    this.queue.unshift('leap',a)
+    this.target={id:edge.id,x:this.bound((edge.l+edge.r)/2,e),y:edge.y}
+    this.face(this.target.x-this.x)
+    this.pose('hunt',.74);return
    }
-   this.duration=range(4,9)
+   this.pose(a,a==='bridge'?4:5);return
   }
-  if(a==='hunt')this.duration=range(.65,1.35)
- }
- next(env){
-  let a=this.queue.shift()
-  if(!a&&this.id)a=this.state==='bridge'?'dangle':'leap'
-  if(!a&&this.state==='sleep')a='stretch'
-  if(!a&&this.state==='hunt')a='leap'
-  if(!a&&this.follow>0)a='walk'
-  if(!a&&this.first){this.first=false;a=this.dog?'sniff':'bridge'}
-  if(!a&&this.p.extra?.length&&Math.random()<.25){this.queue.push(...this.p.extra);a=this.queue.shift()}
-  if(!a){
-   let choices=this.pool().concat(['walk','walk','sit','rest'])
-   if(new Date().getHours()>=22)choices.push('sleep','sleep')
-   if(this.dog)choices.push('wag','sniff','play')
-   if(this.state==='rest')choices.push('sleep','sleep')
-   a=pick(choices.filter(x=>x!==this.state))
+  if(a==='walk'){this.go(e.w*(this.x<e.w*.5?.72:.28),e);return}
+  if(a==='leap'){
+   this.dest=this.target||{x:this.bound(this.x+this.dir*e.size*(this.id?.5:1.05),e),y:0,id:''}
+   this.target=null;this.fromX=this.x;this.fromY=this.y
+   this.face(this.dest.x-this.x)
+   this.pose(a,clamp(.43+Math.hypot(this.dest.x-this.x,this.dest.y-this.y)/e.size*.14,.55,1.25))
+   return
   }
-  this.start(a,env)
+  if(a==='portrait')this.photo=this.portraits[this.cycle%this.portraits.length]
+  this.pose(a,({stretch:1.45,hunt:.8,rest:4.6,watch:2.3,sit:3.8,groom:3.2,roll:4,play:2.6,scratch:2.5})[a]||2.4)
  }
- call(env){
-  this.queue=[];this.target=null;this.follow=4
-  if(this.id){this.queue.push('walk');this.start('leap',env)}else{this.start('watch',env);this.duration=.6}
+ action(a,e){
+  this.quiet=0;this.queue=[];this.target=null;this.snoozing=false;this.follow=0
+  if(this.y>0||this.id){this.queue=[a];this.start('leap',e)}
+  else this.start(a,e)
+ }
+ nap(e){
+  this.queue=[];this.follow=0;this.target=null;this.snoozing=true
+  this.side=this.x<=e.w/2?1:-1
+  this.corner=this.side>0?0:e.w
+  if(this.id||this.y>0){this.queue=['bed'];this.start('leap',e)}
+  else this.go(this.corner,e)
+ }
+ call(e){
+  const asleep=this.state==='sleep'||this.snoozing
+  this.snoozing=false;this.quiet=0;this.target=null;this.queue=[];this.follow=0
+  this.lock=e.pointer??this.x
+  this.lure=this.lock
+  if(asleep)this.queue.push('stretch')
+  this.queue.push('come')
+  if(this.y>0||this.id){this.start('leap',e);return}
+  this.face(this.lock-this.x)
+  this.pose(asleep?'rest':'watch',asleep?.48:.27)
+ }
+ next(e){
+  if(this.snoozing){
+   if(this.state==='leap'){this.queue=[];this.go(this.corner,e);return}
+   if(this.state==='walk'){this.dir=this.side;this.pose('rest',1.1);return}
+   this.pose('sleep',Infinity);return
+  }
+  if(this.id&&!['bridge','dangle','leap'].includes(this.queue[0])){
+   if(!this.queue.length&&this.state==='bridge')this.start('dangle',e)
+   else this.start('leap',e)
+   return
+  }
+  if(!this.queue.length){
+   if(this.calm||this.quiet>=40){this.nap(e);return}
+   const routines=this.dog?[['walk','sniff','wag','sit'],['play','watch','rest'],['walk','sniff','rest']]:
+    [['walk','sit','groom','rest'],['bridge','dangle','leap','stretch'],['walk','watch','scratch','rest']]
+   this.queue=[...routines[this.cycle%routines.length]]
+   if(this.cycle%2===0&&this.p.extra?.length)this.queue.push(...this.p.extra)
+   if(this.cycle%3===2&&this.portraits.length)this.queue.push('portrait')
+   this.cycle++
+  }
+  const a=this.queue.shift()
+  if(a==='come'){this.go(this.lure,e,true);return}
+  this.start(a,e)
  }
  update(dt,e){
-  if(!this.ready){this.x=e.w*.48;this.ready=true}
-  this.t+=dt;this.follow-=dt
+  if(!this.ready){
+   this.x=e.w*.48;this.ready=true;this.prevPointer=e.pointer;this.lure=e.pointer??this.x
+   if(this.calm)this.nap(e)
+  }
+  dt=clamp(dt,0,.1);this.t+=dt;this.quiet+=dt
+  const dx=(e.pointer??this.x)-this.x
+  const near=e.pointer!=null&&e.pointer>=0&&e.pointer<=e.w&&
+   (e.pointerY==null||Math.abs(e.pointerY-this.y)<e.size*1.15)
+  const moved=e.pointer!=null&&Math.abs(e.pointer-(this.prevPointer??e.pointer))>2
+  if(moved)this.prevPointer=e.pointer
+  if(this.state==='sleep'){
+   const k=smooth(this.t/1.3)
+   this.scale=1-.43*k
+   this.x=this.side>0?e.size*.415*this.scale:e.w-e.size*.415*this.scale
+   return
+  }
+  this.scale+= (1-this.scale)*(1-Math.exp(-5*dt))
   if(this.id&&this.state!=='leap'){
-   let edge=e.edges.find(edge=>edge.id===this.id)
-   if(!edge||edge.y>e.h-e.size*.6||edge.r-edge.l<e.size*.71){this.queue=[];this.target=null;this.start('leap',e)}
-   else{this.x=(edge.l+edge.r)/2;this.y=edge.y}
-  }
-  let a=this.state
-  if(a==='walk'){
-   if(this.follow>0&&e.pointer!=null){
-    if(Math.abs(this.x-e.pointer)<e.size*.16){this.follow=0;this.start(this.dog?'wag':'sit',e);return}
-    this.dir=Math.sign(e.pointer-this.x)
+   const edge=e.edges.find(b=>b.id===this.id)
+   if(!edge||edge.y>e.h-e.size*.62||edge.y<=0||edge.r-edge.l<e.size*.7){
+    this.queue=[];this.target=null;this.start('leap',e)
+   }else{
+    const k=1-Math.exp(-18*dt)
+    this.x+=((edge.l+edge.r)/2-this.x)*k;this.y+=(edge.y-this.y)*k
    }
-   this.x+=this.speed*dt*this.dir
-   if(this.x<e.size*.41||this.x>e.w-e.size*.41){this.dir*=-1;this.t=this.duration}
   }
-  if(a==='leap'){
-   let k=Math.min(1,this.t/this.duration)
-   this.x=this.fromX+(this.dest.x-this.fromX)*k
-   this.y=this.fromY+(this.dest.y-this.fromY)*k+4*k*(1-k)*e.size*.38
-   if(k===1)this.id=this.dest.id
+  if(!this.calm&&!this.snoozing&&near&&moved&&!this.id){
+   if(this.follow)this.lure=e.pointer
+   else if(['sit','watch','rest','walk'].includes(this.state)&&!this.queue.includes('come')&&Math.abs(dx)>e.size*.28){
+    this.queue=[];this.quiet=0;this.lure=e.pointer
+    this.go(e.pointer,e,true)
+   }
   }
-  this.x=clamp(this.x,e.size*.4,e.w-e.size*.4)
-  if(this.t>=this.duration)this.next(e)
+  if(this.follow&&near&&moved){this.lure=e.pointer;this.quiet=0}
+  if(this.state==='walk'){
+   if(this.follow)this.goal=this.bound(this.lure,e)
+   if(this.snoozing)this.goal=this.bound(this.side>0?0:e.w,e)
+   this.goal=this.bound(this.goal,e)
+   const gap=this.goal-this.x
+   const vmax=e.size*(this.follow?1.37:.78),accel=e.size*3.8
+   const desired=Math.sign(gap)*Math.min(vmax,Math.sqrt(2*accel*Math.abs(gap)),Math.abs(gap)*6)
+   this.v+=clamp(desired-this.v,-accel*dt,accel*dt)
+   if(Math.abs(this.v)>e.size*.065)this.face(this.v)
+   let step=this.v*dt
+   if(step*gap>=0&&Math.abs(step)>Math.abs(gap))step=gap
+   this.x+=step
+   this.phase=(this.phase+Math.abs(step)/(e.size*.47))%1
+   if(Math.abs(gap)<1.4&&Math.abs(this.v)<e.size*.11){
+    if(this.follow){this.follow=0;this.pose(this.dog?'wag':'sit',3.4)}
+    else this.next(e)
+   }
+  }else if(this.state==='leap'){
+   const k=Math.min(1,this.t/this.duration)
+   this.x=this.fromX+(this.dest.x-this.fromX)*smooth(k)
+   const arc=Math.min(e.size*.32,Math.max(0,e.h-Math.max(this.fromY,this.dest.y)-e.size*.55))
+   this.y=this.fromY+(this.dest.y-this.fromY)*k+4*k*(1-k)*arc
+   if(k>=1){this.id=this.dest.id;this.next(e)}
+  }else if(this.t>=this.duration)this.next(e)
+  this.x=clamp(this.x,e.size*.415*this.scale,e.w-e.size*.415*this.scale)
  }
  paint(ctx,size){
   ctx.clearRect(0,0,size,size);ctx.save()
   const a=this.state,t=this.t,p=this.p
-  ctx.translate(size/2,size*.78);ctx.scale(this.dir,1)
-  const breath=Math.sin(t*3.2)*size*.003
+  ctx.translate(size/2,size*.78);ctx.scale(this.dir*this.scale,this.scale)
+  const breath=Math.sin(t*(a==='sleep'?1.65:2.4))*size*.003
   if(a==='portrait'&&this.photo?.naturalWidth){
    let k=size*.7/Math.max(this.photo.width,this.photo.height)
    ctx.drawImage(this.photo,-this.photo.width*k/2,-this.photo.height*k,this.photo.width*k,this.photo.height*k)
   }else if(this.hero&&atlas.naturalWidth){
-   let f={walk:Math.floor(t*this.speed/size*14)%4,sit:t%4<2.6?4:5,watch:5,groom:t%1.35<1?6:4,scratch:t%1.85<1.45?7:5,stretch:8,rest:9,sleep:10,roll:11,hunt:12,leap:13,bridge:14,dangle:15,play:t%2<1?12:8}[a]??4
-   let [x,y,w,h,base]=cells[f],k=size/375
+   const stride=this.phase*4
+   const f={walk:Math.floor(stride),sit:4,watch:5,groom:t%1.6<1.3?6:4,scratch:7,stretch:8,rest:9,sleep:11,roll:11,hunt:12,leap:13,bridge:14,dangle:15,play:t%2<1?12:8}[a]??4
+   const k=size/375
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
-   ctx.drawImage(atlas,x,y,w,h,-w*k/2,(y-base)*k+breath,w*k,h*k)
+   const draw=(i,alpha)=>{
+    let [x,y,w,h,base]=cells[i]
+    ctx.globalAlpha=alpha
+    const dy=a==='walk'?Math.abs(Math.sin(this.phase*Math.PI*2))*size*.009:0
+    ctx.drawImage(atlas,x,y,w,h,-w*k/2,(y-base)*k+breath-dy,w*k,h*k)
+   }
+   if(a==='walk'){
+    const blend=smooth((stride%1-.68)/.32)
+    draw(f,1-blend*blend);if(blend)draw((f+1)%4,blend)
+   }else if(a==='sleep'&&t<1.45){
+    const blend=smooth((t-.9)/.55);draw(10,1-blend*blend);if(blend)draw(11,blend)
+   }else draw(f,1)
   }else{
-   const tmp=this.tmp||(this.tmp=document.createElement('canvas'));tmp.width=96;tmp.height=88
-   let pose={sniff:'stretch',watch:'sit',roll:'sleep',leap:'walk',rest:'sleep',hunt:'stretch',dangle:'bridge',portrait:'sit'}[a]||a
-   let n=Math.floor(t*(a==='walk'?10:7))%12
-   tmp.getContext('2d').putImageData(new ImageData(sprite(p,pose,n),96,88),0,0)
+   const tmp=this.tmp||(this.tmp=document.createElement('canvas'))
+   const pose={sniff:'stretch',watch:'sit',roll:'sleep',leap:'walk',rest:'sleep',hunt:'stretch',dangle:'bridge',portrait:'sit'}[a]||a
+   const n=a==='walk'?Math.floor(this.phase*12):Math.floor(t*7)%12
+   if(this.frame!==pose+n||this.palette!==p.coat+p.bib+p.eye+p.pattern){
+    tmp.width=96;tmp.height=88;this.frame=pose+n;this.palette=p.coat+p.bib+p.eye+p.pattern
+    tmp.getContext('2d').putImageData(new ImageData(sprite(p,pose,n),96,88),0,0)
+   }
    let w=size*.9*(p.ratio||1),h=size*.825
    ctx.imageSmoothingEnabled=false
    ctx.drawImage(tmp,-w/2,-h*(pose==='bridge'?.76:.93)+breath,w,h)

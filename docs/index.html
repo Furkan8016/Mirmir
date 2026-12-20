@@ -1,13 +1,13 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="description" content="Peynir ile tanış. Fotoğraflarından kendi Mac masaüstü dostunu tasarla, imlecinle oynat ve köşesinde uyut."><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mırmır · Peynir’in dünyası</title><link rel="stylesheet" href="style.css">
-<header><strong><svg width="42" height="40" viewBox="0 0 21 20"><path fill="#302346" d="M2 1h2v2h2v2h9V3h2V1h2v9h2v6h-2v2H2v-2H0v-6h2z"/><path fill="white" d="M5 8h2v4H5zm9 0h2v4h-2z"/><path fill="#ff929c" d="M9 12h3v2H9z"/></svg>Mırmır</strong><nav><button id="reset">Peynir’e dön</button><button id="help">Nasıl çalışır?</button></nav></header>
+<header><strong><svg width="42" height="40" viewBox="0 0 21 20"><path fill="#302346" d="M2 1h2v2h2v2h9V3h2V1h2v9h2v6h-2v2H2v-2H0v-6h2z"/><path fill="white" d="M5 8h2v4H5zm9 0h2v4h-2z"/><path fill="#ff929c" d="M9 12h3v2H9z"/></svg>Mırmır</strong><nav><button id="reset">Peynir’e dön</button><button id="help">Nasıl kurarım?</button></nav></header>
 <main><section class="intro"><h1>Kendi hâlinde, <em>hep yanında.</em></h1><p>Peynir’le başla ya da altı fotoğrafla kendi dostunu tasarla.</p></section>
 <div class="grid"><section class="demo"><div class="window"><div class="bar"><span class="lights"></span><b id="title">Peynir’in dünyası</b><button id="pause" aria-label="Duraklat">Ⅱ</button></div>
 <div class="scene"><canvas id="park" width="320" height="192"></canvas>
 <div class="shelf"><i></i><i></i><i></i><div></div></div><div class="shelf second"><i></i><i></i><i></i><div></div></div>
 <button id="pet" aria-label="Dostunu sev"><canvas id="animal" width="480" height="480"></canvas></button><span id="heart">♥</span></div>
-<div class="actions"><b id="activity">Etrafı izliyor</b><button id="call">Yanıma gel</button><button id="bridge">Köprü kur</button></div></div>
-<p class="tip">Önizlemede boş bir yere tıkla, oraya gelsin. Üzerine tıklarsan sevebilirsin.</p></section>
+<div class="actions"><b id="activity">Etrafı izliyor</b><button id="call">Yanıma gel</button><button id="bridge">Köprü kur</button><button id="sleep">Uyut</button></div></div>
+<p class="tip">İmleci patilerine yakın gezdir veya bir noktaya tıkla. Uyuduğunda üzerine tıklayıp uyandır.</p><div class="support"><a href="https://github.com/Furkan8016/Mirmir" target="_blank" rel="noopener">☆ GitHub’da yıldız ver</a><p>Projeyi beğendiysen GitHub’da oturum açıp üstteki <b>Star</b> düğmesine bas. İndirmek için hesap gerekmez.</p></div></section>
 <section class="card"><h2>Dostunu tanıt</h2>
 <label class="drop" id="drop"><span><b id="pick">6 fotoğraf seç veya sürükle</b><small>Yüz, iki yan, sırt, oturuş ve ayakta tam boy.</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="photos"></label><div id="thumbs"></div><div role="status" id="status"></div>
 <div class="row"><label>Adı<input id="name" maxlength="22" value="Peynir"></label><label>Türü<select id="kind"><option value="cat">Kedi</option><option value="dog">Köpek</option></select></label></div>
@@ -23,10 +23,13 @@
 <button id="create" disabled>Masaüstüme getir</button>
 <small class="note" id="mode">Mac paketi hazırlanıyor…</small></div>
 <details class="info"><summary>Fotoğraflarım nerede kalıyor?</summary><p>Fotoğraflar tarayıcında işlenir. Tür ve siluet analizi için model indirilir. Paketinde ayarların ve varsa fotoğraflarından kesilen portreler bulunur. Yeni dostlar için renk ve oranlara göre şekillenen çizimler kullanılır.</p></details>
-</section></div></main>
+<details class="info"><summary>Güncelleme ve kaldırma</summary>
+<p>Önce pati menüsünden Mırmır’ı kapat. Yeni ZIP’i açıp bu indirmeye ait komutu çalıştır. Kurulum, kullanıcı klasöründeki tanınan eski Mırmır kopyalarını Çöp Sepeti’ne taşır. İlk sürüm ana Uygulamalar klasöründeyse onu elle taşı.</p>
+<p>Kaldırmak için pati menüsünden “Mırmır’ı kaldır…”ı seç. İndirdiğin ZIP ve klasör sende kalır.</p></details>
+</section></div><footer><span>Mırmır 4 · Apple çipli Mac</span><a href="https://github.com/Furkan8016/Mirmir#katki" target="_blank" rel="noopener">Projeye katkı ver</a></footer></main>
 <dialog id="modal" aria-labelledby="heading"><button id="close" aria-label="Kapat">×</button>
 <h2 id="heading">Nasıl çalışır?</h2>
 <p id="lead"></p><ol id="steps"></ol>
 <div id="terminal" hidden><code id="command"></code><button id="copy">Komutu kopyala</button></div>
-<p id="footer"></p></dialog>
+<p id="footer"></p><div id="afterStar" hidden><a href="https://github.com/Furkan8016/Mirmir" target="_blank" rel="noopener">☆ Mırmır’ı GitHub’da destekle</a><small>İsteğe bağlı. Giriş yaptıktan sonra Star’a bas.</small></div></dialog>
 <script src="pet.js"></script><script src="life.js"></script><script src="pack.js"></script><script src="studio.js"></script></html>

@@ -27,7 +27,7 @@ function park(){
  for(let i=0;i<72;i++){let x=rand()*320,y=rand()>.45?150+rand()*9:184+rand()*8;box(x,y,1,6,'#538d63');box(x-2,y+2,2,1,'#538d63');disc(x,y,2,['#fff8eb','#ff8a90','#fff8eb'][i%3]);box(x,y,1,1,'#eaa23d')}
 }
 park()
-let p={...defaults,hero:true,size:220,ratio:1,extra:[],portraits:[]},life=new Life(p),paused=false,prev=0,u=0,env,model
+let p={...defaults,hero:true,size:220,ratio:1,extra:[],portraits:[]},life=new Life(p),paused=false,prev=0,u=null,uy=null,env,model
 const scene=document.querySelector('.scene'),ctx=$('animal').getContext('2d')
 function refresh(){
  $('title').textContent=p.name==='Peynir'?'Peynir’in dünyası':(p.name||'Dostum')
@@ -41,21 +41,31 @@ function refresh(){
 }
 function loop(ms){
  requestAnimationFrame(loop)
- if(ms-prev<32)return
+ if(ms-prev<14)return
  let dt=Math.min(.09,(ms-prev)/1000);prev=ms
  let w=scene.clientWidth,h=scene.clientHeight,size=w*p.size/665
- env={w,h:h*.87,size,pointer:u||w*.53,edges:[{l:w*.07,r:w*.46,y:h*.31,id:'a'},{l:w*.55,r:w*.93,y:h*.23,id:'b'}]}
+ env={w,h:h*.87,size,pointer:u??w*.53,pointerY:uy??h,edges:[{l:w*.07,r:w*.46,y:h*.31,id:'a'},{l:w*.55,r:w*.93,y:h*.23,id:'b'}]}
  if(!paused)life.update(dt,env)
  life.paint(ctx,480)
  Object.assign($('pet').style,{left:life.x+'px',top:(env.h-life.y-size*.78)+'px',width:size+'px'})
- $('activity').textContent=labels[life.state]
+ const label=life.follow?'İmleci izliyor':life.state==='sleep'?'Uyuyor · Tıkla':life.snoozing?'Yatağına gidiyor':labels[life.state]
+ if($('activity').textContent!==label)$('activity').textContent=label
+ $('sleep').textContent=life.snoozing?'Uyandır':'Uyut'
 }
 function toggle(v){paused=v;$('pause').textContent=v?'▶':'Ⅱ';$('pause').setAttribute('aria-label',v?'Oynat':'Duraklat')}
 $('pause').onclick=()=>toggle(!paused)
 $('call').onclick=()=>{toggle(false);life.call(env)}
-scene.onclick=e=>{u=e.clientX-scene.getBoundingClientRect().left;env.pointer=u;$('call').click()}
-$('pet').onclick=e=>{e.stopPropagation();let h=$('heart');h.style.left=life.x+'px';h.style.top=Math.max(18,env.h-life.y-env.size*.64)+'px';h.animate([{opacity:1},{opacity:0,transform:'translateY(-45px)'}],900)}
-$('bridge').onclick=()=>{toggle(false);life.queue=[];life.target=null;life.start(life.dog?'play':'bridge',env)}
+function point(e){
+ const r=scene.getBoundingClientRect()
+ u=e.clientX-r.left;uy=r.height*.87-(e.clientY-r.top)
+ if(env){env.pointer=u;env.pointerY=uy}
+}
+scene.onpointermove=point
+scene.onpointerleave=()=>{uy=Infinity}
+scene.onclick=e=>{point(e);$('call').click()}
+$('sleep').onclick=()=>{toggle(false);if(life.snoozing)life.call(env);else life.nap(env)}
+$('pet').onclick=e=>{e.stopPropagation();toggle(false);life.call(env);let h=$('heart');h.style.left=life.x+'px';h.style.top=Math.max(18,env.h-life.y-env.size*.64)+'px';h.animate([{opacity:1},{opacity:0,transform:'translateY(-45px)'}],900)}
+$('bridge').onclick=()=>{toggle(false);life.action(life.dog?'play':'bridge',env)}
 $('add').onclick=()=>{if(p.extra.length<16)p.extra.push($('extra').value);refresh()}
 $('clear').onclick=()=>{p.extra=[];refresh()}
 $('name').oninput=e=>{p.name=e.target.value;$('title').textContent=p.name||'Dostum'}
@@ -84,13 +94,13 @@ function explain(download){
  const signed=base?.mode==='notarized'
  $('heading').textContent=download?'Paketi açalım':'Nasıl çalışır?'
  $('lead').textContent=download?lastFile+' için indirme başlatıldı. Safari ZIP’i otomatik açmış olabilir.':'Peynir hazır. İstersen kendi dostunun altı fotoğrafını tek seferde seçip önizlemeyi düzenle.'
- const steps=download?(signed?['İndirilenler’de ZIP’i aç.','Klasördeki Mirmir uygulamasına çift tıkla. İlk açılışta ayarlarının yüklenmesi için klasördeki dosyaları birlikte tut.']:['ZIP’i İndirilenler’de aç. Klasörün içindeki dosyaları tek tek açmana gerek yok.','Aşağıdaki komutu kopyala. ⌘ + Boşluk ile Terminal’i aç, yapıştır ve Enter’a bas.']):['Boyutu ayarla. Dostun hareketlerini kendisi seçer.','“Masaüstüme getir” ile sana özel tek bir Mac paketi indir.',signed?'ZIP’i açıp Mirmir’e çift tıkla.':'Mac’inde derlemek için indirme sonrası gösterilen tek komutu kullan.']
+ const steps=download?(signed?['İndirilenler’de ZIP’i aç.','Klasördeki Mirmir uygulamasına çift tıkla. İlk açılışta ayarlarının yüklenmesi için klasördeki dosyaları birlikte tut.']:['ZIP’i İndirilenler’de aç. Eski Mırmır çalışıyorsa önce pati menüsünden kapat. Klasördeki dosyalara dokunmana gerek yok.','Aşağıdaki komutu kopyala. ⌘ + Boşluk ile Terminal’i aç, yapıştır ve Enter’a bas.']):['Boyutu ayarla. Dostun hareketlerini kendisi seçer.','“Masaüstüme getir” ile sana özel tek bir Mac paketi indir.',signed?'ZIP’i açıp Mirmir’e çift tıkla.':'Mac’inde derlemek için indirme sonrası gösterilen tek komutu kullan.']
  $('steps').replaceChildren(...steps.map(s=>{let e=document.createElement('li');e.textContent=s;return e}))
  $('terminal').hidden=signed||!download
  $('command').textContent=lastCmd
  $('copy').textContent='Komutu kopyala'
  $('footer').textContent=signed?'Üst menüdeki patiyle dostunu çağırabilir veya uygulamayı kapatabilirsin.':'Bu sürüm Apple noter onaylı değil. Komut, paketteki kodu Mac’inde derler. Apple araçları istenirse kurduktan sonra aynı komutu tekrarla.'
- $('modal').showModal()
+ $('afterStar').hidden=!download; $('modal').showModal()
 }
 $('help').onclick=()=>explain(false)
 $('close').onclick=()=>$('modal').close()
@@ -99,7 +109,8 @@ $('create').onclick=()=>{
  if(!base){$('create').disabled=true;loadPackage();return}
  if(processing)return
  try{
- const folder='Mirmir-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')
+ const slug=(p.name||'Dostum').replaceAll('ı','i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,22)||'Dostum'
+ const folder='Mirmir-'+slug+'-Mac-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')
  const {file,cmd}=buildPet(p,base,folder)
  const a=document.createElement('a')
  lastCmd=cmd;lastFile=folder+'.zip'
