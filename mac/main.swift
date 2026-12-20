@@ -3,6 +3,14 @@ import UniformTypeIdentifiers
 import WebKit
 import CoreGraphics
 
+final class PetPanel: NSPanel {
+    var onClick: (() -> Void)?
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown { onClick?(); return }
+        if event.type == .rightMouseDown { NSApp.terminate(nil); return }
+        super.sendEvent(event)
+    }
+}
 final class PetView: WKWebView {
     override var acceptsFirstResponder: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -10,7 +18,7 @@ final class PetView: WKWebView {
     override func rightMouseDown(with event: NSEvent) { NSApp.terminate(nil) }
 }
 final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
-    private var panel: NSPanel!
+    private var panel: PetPanel!
     private var web: PetView!
     private var ready = false
     private var busy = false
@@ -27,10 +35,13 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
         let menu = NSMenu()
         let choice = menu.addItem(withTitle: "Yanıma gel", action: #selector(callPet), keyEquivalent: "")
         choice.target = self
+        menu.addItem(withTitle: "Köşende uyu", action: #selector(nap), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Profil seç…", action: #selector(chooseProfile), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Mırmır’ı kaldır…", action: #selector(removePet), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Mırmır’ı kapat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
-        panel = NSPanel(contentRect: NSRect(x: 0,y: 0,width: 220,height: 220), styleMask: [.borderless,.nonactivatingPanel], backing: .buffered, defer: false)
+        panel = PetPanel(contentRect: NSRect(x: 0,y: 0,width: 220,height: 220), styleMask: [.borderless,.nonactivatingPanel], backing: .buffered, defer: false)
+        panel.onClick = { [weak self] in self?.callPet() }
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
@@ -47,12 +58,32 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
         web.loadFileURL(root.appendingPathComponent("desktop.html"), allowingReadAccessTo: root)
         panel.orderFrontRegardless()
     }
+    @objc func nap() { web.evaluateJavaScript("sleepNow()", completionHandler: nil) }
+    @objc func removePet() {
+        let url = Bundle.main.bundleURL
+        let alert = NSAlert()
+        alert.messageText = "Mırmır kaldırılsın mı?"
+        alert.informativeText = "Bu uygulama Çöp Sepeti’ne taşınacak ve kayıtlı son profil silinecek. İndirilen dosyalar ve özgün fotoğraflar kalır."
+        alert.addButton(withTitle: "Vazgeç")
+        alert.addButton(withTitle: "Kaldır")
+        guard alert.runModal() == .alertSecondButtonReturn else {return}
+        do {
+            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            UserDefaults.standard.removeObject(forKey:"lastPet")
+            NSApp.terminate(nil)
+        } catch {
+            let message = NSAlert()
+            message.messageText = "Otomatik kaldırma tamamlanamadı."
+            message.informativeText = "Mırmır’ı kapatıp Finder’dan uygulamayı Çöp Sepeti’ne taşı. " + url.path
+            message.runModal()
+        }
+    }
     @objc func callPet() { web.evaluateJavaScript("greet()", completionHandler: nil) }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
         applyProfile()
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0/25.0, repeats: true) { [weak self] _ in self?.step() }
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0/60.0, repeats: true) { [weak self] _ in self?.step() }
     }
     private func loadProfile() {
         let local = Bundle.main.resourceURL!.appendingPathComponent("profile.json")
@@ -112,23 +143,25 @@ final class Desktop: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
     }
     private func step() {
         guard !busy, let s = screen else {return}
-        if ticks % 8 == 0 { locateWindows(s) }
+        if ticks % 20 == 0 { locateWindows(s) }
         ticks += 1
         let frame = s.visibleFrame
         let cursor = NSEvent.mouseLocation
-        let box = panel.frame
-        panel.ignoresMouseEvents = !box.insetBy(dx:box.width*0.18,dy:box.height*0.21).contains(cursor)
-        let data:[String:Any] = ["w":frame.width,"h":frame.height,"pointer":cursor.x-frame.minX,"edges":edges]
+
+        let data:[String:Any] = ["w":frame.width,"h":frame.height,"pointer":cursor.x-frame.minX,"pointerY":cursor.y-frame.minY,"edges":edges]
         busy = true
         web.callAsyncJavaScript("desktop(data)", arguments:["data":data], in:nil, in:.page) { [weak self] _ in self?.busy = false }
     }
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let s = screen, let v = message.body as? [NSNumber], v.count == 3 else {return}
+        guard let s = screen, let v = message.body as? [NSNumber], v.count == 4 else {return}
         let work = s.visibleFrame
         let size = CGFloat(v[2].doubleValue)
         let x = work.minX + CGFloat(v[0].doubleValue)-size/2
         let y = work.minY + CGFloat(v[1].doubleValue)-size*0.22
-        panel.setFrame(NSRect(x:x.rounded(),y:y.rounded(),width:size,height:size), display:false)
+        let frame = NSRect(x:x.rounded(),y:y.rounded(),width:size,height:size)
+        let hit = v[3].boolValue
+        if panel.ignoresMouseEvents == hit { panel.ignoresMouseEvents = !hit }
+        if panel.frame != frame { panel.setFrame(frame, display:false) }
     }
 }
 let app = NSApplication.shared
