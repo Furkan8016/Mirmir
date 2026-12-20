@@ -1,0 +1,32 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mırmır · Peynir’in dünyası</title><link rel="stylesheet" href="style.css">
+<header><strong><svg width="42" height="40" viewBox="0 0 21 20"><path fill="#302346" d="M2 1h2v2h2v2h9V3h2V1h2v9h2v6h-2v2H2v-2H0v-6h2z"/><path fill="white" d="M5 8h2v4H5zm9 0h2v4h-2z"/><path fill="#ff929c" d="M9 12h3v2H9z"/></svg>Mırmır</strong><nav><button id="reset">Peynir’e dön</button><button id="help">Nasıl çalışır?</button></nav></header>
+<main><section class="intro"><h1>Kendi hâlinde, <em>hep yanında.</em></h1><p>Peynir’le başla ya da altı fotoğrafla kendi dostunu tasarla.</p></section>
+<div class="grid"><section class="demo"><div class="window"><div class="bar"><span class="lights"></span><b id="title">Peynir’in dünyası</b><button id="pause" aria-label="Duraklat">Ⅱ</button></div>
+<div class="scene"><canvas id="park" width="320" height="192"></canvas>
+<div class="shelf"><i></i><i></i><i></i><div></div></div><div class="shelf second"><i></i><i></i><i></i><div></div></div>
+<button id="pet" aria-label="Dostunu sev"><canvas id="animal" width="480" height="480"></canvas></button><span id="heart">♥</span></div>
+<div class="actions"><b id="activity">Etrafı izliyor</b><button id="call">Yanıma gel</button><button id="bridge">Köprü kur</button></div></div>
+<p class="tip">Önizlemede boş bir yere tıkla, oraya gelsin. Üzerine tıklarsan sevebilirsin.</p></section>
+<section class="card"><h2>Dostunu tanıt</h2>
+<label class="drop" id="drop"><span><b id="pick">6 fotoğraf seç veya sürükle</b><small>Yüz, iki yan, sırt, oturuş ve ayakta tam boy.</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="photos"></label><div id="thumbs"></div><div role="status" id="status"></div>
+<div class="row"><label>Adı<input id="name" maxlength="22" value="Peynir"></label><label>Türü<select id="kind"><option value="cat">Kedi</option><option value="dog">Köpek</option></select></label></div>
+<details><summary>Boyut ve görünüm <span id="palette"></span></summary>
+<label>Boyut <input type="range" min="135" max="340" value="220" id="size"></label>
+<div id="custom"><div class="row"><label>Desen<select id="pattern"><option value="tux">Smokin</option><option value="patch">Benekli</option><option value="tabby">Çizgili</option><option value="solid">Tek renk</option></select></label></div>
+<div class="colors"><label>Tüy<input type="color" id="coat"></label><label>Göğüs<input type="color" id="bib"></label><label>Göz<input type="color" id="eye"></label></div>
+<label>Gövde oranı <input id="ratio" type="range" min=".8" max="1.14" step=".01"></label></div>
+<small id="look">Peynir için fotoğraflardan özel çizimler hazırlandı.</small></details>
+<details><summary>Rutin ekle · isteğe bağlı</summary><small>Doğal hareketler devam eder. Seçtiğin sırayı arada bir kendiliğinden tekrarlar.</small>
+<div class="row"><select id="extra" aria-label="Rutine ekle"></select><button id="add">Ekle</button></div><p id="chain"></p><button id="clear">Rutini temizle</button></details>
+<div id="offer">
+<button id="create" disabled>Masaüstüme getir</button>
+<small class="note" id="mode">Mac paketi hazırlanıyor…</small></div>
+<details class="info"><summary>Fotoğraflarım nerede kalıyor?</summary><p>Fotoğraflar tarayıcında işlenir. Tür ve siluet analizi için model indirilir. Paketinde ayarların ve varsa fotoğraflarından kesilen portreler bulunur. Yeni dostlar için renk ve oranlara göre şekillenen çizimler kullanılır.</p></details>
+</section></div></main>
+<dialog id="modal" aria-labelledby="heading"><button id="close" aria-label="Kapat">×</button>
+<h2 id="heading">Nasıl çalışır?</h2>
+<p id="lead"></p><ol id="steps"></ol>
+<div id="terminal" hidden><code id="command"></code><button id="copy">Komutu kopyala</button></div>
+<p id="footer"></p></dialog>
+<script src="pet.js"></script><script src="life.js"></script><script src="pack.js"></script><script src="studio.js"></script></html>
